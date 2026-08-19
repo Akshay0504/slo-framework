@@ -1,0 +1,378 @@
+# Availability SLI Recording Rules
+# These rules compute availability SLIs for various services
+
+groups:
+  - name: slo-availability-recording-rules
+    interval: 30s
+    rules:
+      # =========================================================================
+      # Frontend Availability SLI
+      # =========================================================================
+      - record: sli:frontend:availability:ratio_5m
+        expr: |
+          sum(rate(http_requests_total{job="frontend",code!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="frontend"}[5m]))
+        labels:
+          service: frontend
+          slo: availability
+          window: "5m"
+        annotations:
+          description: "Proportion of non-5xx frontend HTTP requests (5m window)"
+
+      - record: sli:frontend:availability:ratio_1h
+        expr: |
+          sum(rate(http_requests_total{job="frontend",code!~"5.."}[1h]))
+          /
+          sum(rate(http_requests_total{job="frontend"}[1h]))
+        labels:
+          service: frontend
+          slo: availability
+          window: "1h"
+
+      - record: sli:frontend:availability:ratio_6h
+        expr: |
+          sum(rate(http_requests_total{job="frontend",code!~"5.."}[6h]))
+          /
+          sum(rate(http_requests_total{job="frontend"}[6h]))
+        labels:
+          service: frontend
+          slo: availability
+          window: "6h"
+
+      - record: sli:frontend:availability:ratio_1d
+        expr: |
+          sum(rate(http_requests_total{job="frontend",code!~"5.."}[1d]))
+          /
+          sum(rate(http_requests_total{job="frontend"}[1d]))
+        labels:
+          service: frontend
+          slo: availability
+          window: "1d"
+
+      - record: sli:frontend:availability:ratio_30d
+        expr: |
+          sum(rate(http_requests_total{job="frontend",code!~"5.."}[30d]))
+          /
+          sum(rate(http_requests_total{job="frontend"}[30d]))
+        labels:
+          service: frontend
+          slo: availability
+          window: "30d"
+
+      - record: slo:frontend:availability:target
+        expr: 0.9995
+        labels:
+          service: frontend
+          slo: availability
+        annotations:
+          description: "SLO target: 99.95% request success rate"
+
+      - record: error_budget:frontend:availability:remaining_ratio
+        expr: |
+          (sli:frontend:availability:ratio_30d - slo:frontend:availability:target)
+          /
+          (1 - slo:frontend:availability:target)
+        labels:
+          service: frontend
+          slo: availability
+
+      - record: error_budget:frontend:availability:burn_rate_1h
+        expr: |
+          (1 - sli:frontend:availability:ratio_1h) / (1 - slo:frontend:availability:target)
+        labels:
+          service: frontend
+          slo: availability
+          window: "1h"
+
+      - record: error_budget:frontend:availability:burn_rate_6h
+        expr: |
+          (1 - sli:frontend:availability:ratio_6h) / (1 - slo:frontend:availability:target)
+        labels:
+          service: frontend
+          slo: availability
+          window: "6h"
+
+      - record: error_budget:frontend:availability:burn_rate_1d
+        expr: |
+          (1 - sli:frontend:availability:ratio_1d) / (1 - slo:frontend:availability:target)
+        labels:
+          service: frontend
+          slo: availability
+          window: "1d"
+
+      # =========================================================================
+      # Backend Availability SLI
+      # =========================================================================
+      - record: sli:backend:availability:ratio_5m
+        expr: |
+          sum(rate(http_requests_total{job="backend",code!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="backend"}[5m]))
+        labels:
+          service: backend
+          slo: availability
+          window: "5m"
+
+      - record: sli:backend:availability:ratio_1h
+        expr: |
+          sum(rate(http_requests_total{job="backend",code!~"5.."}[1h]))
+          /
+          sum(rate(http_requests_total{job="backend"}[1h]))
+        labels:
+          service: backend
+          slo: availability
+          window: "1h"
+
+      - record: sli:backend:availability:ratio_6h
+        expr: |
+          sum(rate(http_requests_total{job="backend",code!~"5.."}[6h]))
+          /
+          sum(rate(http_requests_total{job="backend"}[6h]))
+        labels:
+          service: backend
+          slo: availability
+          window: "6h"
+
+      - record: sli:backend:availability:ratio_1d
+        expr: |
+          sum(rate(http_requests_total{job="backend",code!~"5.."}[1d]))
+          /
+          sum(rate(http_requests_total{job="backend"}[1d]))
+        labels:
+          service: backend
+          slo: availability
+          window: "1d"
+
+      - record: sli:backend:availability:ratio_30d
+        expr: |
+          sum(rate(http_requests_total{job="backend",code!~"5.."}[30d]))
+          /
+          sum(rate(http_requests_total{job="backend"}[30d]))
+        labels:
+          service: backend
+          slo: availability
+          window: "30d"
+
+      - record: slo:backend:availability:target
+        expr: 0.999
+        labels:
+          service: backend
+          slo: availability
+
+      - record: error_budget:backend:availability:remaining_ratio
+        expr: |
+          (sli:backend:availability:ratio_30d - slo:backend:availability:target)
+          /
+          (1 - slo:backend:availability:target)
+        labels:
+          service: backend
+          slo: availability
+
+      - record: error_budget:backend:availability:burn_rate_1h
+        expr: |
+          (1 - sli:backend:availability:ratio_1h) / (1 - slo:backend:availability:target)
+        labels:
+          service: backend
+          slo: availability
+          window: "1h"
+
+      - record: error_budget:backend:availability:burn_rate_6h
+        expr: |
+          (1 - sli:backend:availability:ratio_6h) / (1 - slo:backend:availability:target)
+        labels:
+          service: backend
+          slo: availability
+          window: "6h"
+
+      - record: error_budget:backend:availability:burn_rate_1d
+        expr: |
+          (1 - sli:backend:availability:ratio_1d) / (1 - slo:backend:availability:target)
+        labels:
+          service: backend
+          slo: availability
+          window: "1d"
+
+      # =========================================================================
+      # Database Availability SLI
+      # =========================================================================
+      - record: sli:database:availability:ratio_5m
+        expr: |
+          sum(rate(pg_up{job="postgres"}[5m]))
+          /
+          count(pg_up{job="postgres"})
+        labels:
+          service: database
+          slo: availability
+          window: "5m"
+
+      - record: sli:database:availability:ratio_1h
+        expr: |
+          sum(rate(pg_up{job="postgres"}[1h]))
+          /
+          count(pg_up{job="postgres"})
+        labels:
+          service: database
+          slo: availability
+          window: "1h"
+
+      - record: sli:database:availability:ratio_6h
+        expr: |
+          sum(rate(pg_up{job="postgres"}[6h]))
+          /
+          count(pg_up{job="postgres"})
+        labels:
+          service: database
+          slo: availability
+          window: "6h"
+
+      - record: sli:database:availability:ratio_1d
+        expr: |
+          sum(rate(pg_up{job="postgres"}[1d]))
+          /
+          count(pg_up{job="postgres"})
+        labels:
+          service: database
+          slo: availability
+          window: "1d"
+
+      - record: sli:database:availability:ratio_30d
+        expr: |
+          sum(rate(pg_up{job="postgres"}[30d]))
+          /
+          count(pg_up{job="postgres"})
+        labels:
+          service: database
+          slo: availability
+          window: "30d"
+
+      - record: slo:database:availability:target
+        expr: 0.9999
+        labels:
+          service: database
+          slo: availability
+
+      - record: error_budget:database:availability:remaining_ratio
+        expr: |
+          (sli:database:availability:ratio_30d - slo:database:availability:target)
+          /
+          (1 - slo:database:availability:target)
+        labels:
+          service: database
+          slo: availability
+
+      - record: error_budget:database:availability:burn_rate_1h
+        expr: |
+          (1 - sli:database:availability:ratio_1h) / (1 - slo:database:availability:target)
+        labels:
+          service: database
+          slo: availability
+          window: "1h"
+
+      - record: error_budget:database:availability:burn_rate_6h
+        expr: |
+          (1 - sli:database:availability:ratio_6h) / (1 - slo:database:availability:target)
+        labels:
+          service: database
+          slo: availability
+          window: "6h"
+
+      - record: error_budget:database:availability:burn_rate_1d
+        expr: |
+          (1 - sli:database:availability:ratio_1d) / (1 - slo:database:availability:target)
+        labels:
+          service: database
+          slo: availability
+          window: "1d"
+
+      # =========================================================================
+      # Kubernetes Pod Availability SLI
+      # =========================================================================
+      - record: sli:platform:pod_availability:ratio_5m
+        expr: |
+          sum(kube_pod_status_ready{condition="true",namespace=~"production|staging"})
+          /
+          sum(kube_pod_status_phase{phase="Running",namespace=~"production|staging"})
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "5m"
+
+      - record: sli:platform:pod_availability:ratio_1h
+        expr: |
+          sum(kube_pod_status_ready{condition="true",namespace=~"production|staging"})
+          /
+          sum(kube_pod_status_phase{phase="Running",namespace=~"production|staging"})
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "1h"
+
+      - record: sli:platform:pod_availability:ratio_6h
+        expr: |
+          sum(kube_pod_status_ready{condition="true",namespace=~"production|staging"})
+          /
+          sum(kube_pod_status_phase{phase="Running",namespace=~"production|staging"})
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "6h"
+
+      - record: sli:platform:pod_availability:ratio_1d
+        expr: |
+          sum(kube_pod_status_ready{condition="true",namespace=~"production|staging"})
+          /
+          sum(kube_pod_status_phase{phase="Running",namespace=~"production|staging"})
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "1d"
+
+      - record: sli:platform:pod_availability:ratio_30d
+        expr: |
+          sum(kube_pod_status_ready{condition="true",namespace=~"production|staging"})
+          /
+          sum(kube_pod_status_phase{phase="Running",namespace=~"production|staging"})
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "30d"
+
+      - record: slo:platform:pod_availability:target
+        expr: 0.999
+        labels:
+          service: platform
+          slo: pod_availability
+
+      - record: error_budget:platform:pod_availability:remaining_ratio
+        expr: |
+          (sli:platform:pod_availability:ratio_30d - slo:platform:pod_availability:target)
+          /
+          (1 - slo:platform:pod_availability:target)
+        labels:
+          service: platform
+          slo: pod_availability
+
+      - record: error_budget:platform:pod_availability:burn_rate_1h
+        expr: |
+          (1 - sli:platform:pod_availability:ratio_1h) / (1 - slo:platform:pod_availability:target)
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "1h"
+
+      - record: error_budget:platform:pod_availability:burn_rate_6h
+        expr: |
+          (1 - sli:platform:pod_availability:ratio_6h) / (1 - slo:platform:pod_availability:target)
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "6h"
+
+      - record: error_budget:platform:pod_availability:burn_rate_1d
+        expr: |
+          (1 - sli:platform:pod_availability:ratio_1d) / (1 - slo:platform:pod_availability:target)
+        labels:
+          service: platform
+          slo: pod_availability
+          window: "1d"

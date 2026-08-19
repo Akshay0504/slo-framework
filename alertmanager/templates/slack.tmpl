@@ -1,0 +1,60 @@
+{{ define "slack.default.title" }}
+{{ .Status | toUpper }}: {{ .GroupLabels.alertname }}
+{{ end }}
+
+{{ define "slack.default.text" }}
+{{ range .Alerts }}
+*Service:* {{ .Labels.service }}
+*SLO:* {{ .Labels.slo }}
+*Severity:* {{ .Labels.severity }}
+*Window:* {{ .Labels.slo_window }}
+
+{{ .Annotations.description }}
+{{ end }}
+{{ end }}
+
+{{ define "slack.critical.title" }}
+🚨 CRITICAL: {{ .GroupLabels.alertname }}
+{{ end }}
+
+{{ define "slack.critical.text" }}
+{{ range .Alerts }}
+*Service:* {{ .Labels.service }}
+*SLO:* {{ .Labels.slo }}
+*Burn Rate:* {{ .Value | humanizePercentage }}x
+*Threshold:* {{ .Labels.burn_rate_threshold }}x
+*Window:* {{ .Labels.slo_window }}
+
+{{ .Annotations.description }}
+{{ end }}
+{{ end }}
+
+{{ define "slack.warning.title" }}
+⚠️ WARNING: {{ .GroupLabels.alertname }}
+{{ end }}
+
+{{ define "slack.warning.text" }}
+{{ range .Alerts }}
+*Service:* {{ .Labels.service }}
+*SLO:* {{ .Labels.slo }}
+*Burn Rate:* {{ .Value | humanizePercentage }}x
+*Window:* {{ .Labels.slo_window }}
+
+{{ .Annotations.description }}
+{{ end }}
+{{ end }}
+
+{{ define "slack.slo_breach.title" }}
+🔥 SLO BREACH: {{ .GroupLabels.alertname }}
+{{ end }}
+
+{{ define "slack.slo_breach.text" }}
+{{ range .Alerts }}
+*Service:* {{ .Labels.service }}
+*SLO Type:* {{ .Labels.breach_type }}
+*Current SLI:* {{ .Value | humanizePercentage }}
+*Target:* {{ index .Labels "slo_target" }}
+
+{{ .Annotations.description }}
+{{ end }}
+{{ end }}

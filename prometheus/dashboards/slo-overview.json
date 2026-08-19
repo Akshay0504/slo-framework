@@ -1,0 +1,338 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "gnetId": null,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 80},
+              {"color": "red", "value": 50}
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""},
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "avg by (service) (error_budget:service:total:remaining_ratio * 100)",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Error Budget Remaining by Service",
+      "type": "bargauge"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [
+            {"options": {"0": {"color": "green", "index": 0, "text": "Healthy"}}, "type": "value"},
+            {"options": {"1": {"color": "yellow", "index": 1, "text": "Warning"}}, "type": "value"},
+            {"options": {"2": {"color": "orange", "index": 2, "text": "High"}}, "type": "value"},
+            {"options": {"3": {"color": "red", "index": 3, "text": "Critical"}}, "type": "value"}
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 1},
+              {"color": "orange", "value": 2},
+              {"color": "red", "value": 3}
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justify": 0,
+        "orientation": "auto",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""},
+        "textMode": "value"
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:service:burn_rate:classification",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Burn Rate Classification by Service",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 50},
+              {"color": "red", "value": 80}
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"}
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "sli:frontend:latency:ratio_30d * 100",
+          "legendFormat": "Frontend Latency",
+          "refId": "A"
+        },
+        {
+          "expr": "slo:frontend:latency:target * 100",
+          "legendFormat": "Frontend Target",
+          "refId": "B"
+        },
+        {
+          "expr": "sli:backend:latency:ratio_30d * 100",
+          "legendFormat": "Backend Latency",
+          "refId": "C"
+        },
+        {
+          "expr": "slo:backend:latency:target * 100",
+          "legendFormat": "Backend Target",
+          "refId": "D"
+        },
+        {
+          "expr": "sli:database:latency:ratio_30d * 100",
+          "legendFormat": "Database Latency",
+          "refId": "E"
+        },
+        {
+          "expr": "slo:database:latency:target * 100",
+          "legendFormat": "Database Target",
+          "refId": "F"
+        }
+      ],
+      "title": "Latency SLI vs Target (30d)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 50},
+              {"color": "red", "value": 80}
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"}
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "sli:frontend:availability:ratio_30d * 100",
+          "legendFormat": "Frontend Availability",
+          "refId": "A"
+        },
+        {
+          "expr": "slo:frontend:availability:target * 100",
+          "legendFormat": "Frontend Target",
+          "refId": "B"
+        },
+        {
+          "expr": "sli:backend:availability:ratio_30d * 100",
+          "legendFormat": "Backend Availability",
+          "refId": "C"
+        },
+        {
+          "expr": "slo:backend:availability:target * 100",
+          "legendFormat": "Backend Target",
+          "refId": "D"
+        },
+        {
+          "expr": "sli:database:availability:ratio_30d * 100",
+          "legendFormat": "Database Availability",
+          "refId": "E"
+        },
+        {
+          "expr": "slo:database:availability:target * 100",
+          "legendFormat": "Database Target",
+          "refId": "F"
+        }
+      ],
+      "title": "Availability SLI vs Target (30d)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "bars", "fillOpacity": 80, "groupWidth": 0.7, "hideValue": false, "lineWidth": 1, "maxValue": 100, "minValue": 0, "minValue": 0, "scaleDistribution": {"type": "linear"}, "showValue": "always", "valueOptions": {"decimals": 2, "displayMode": "auto"}},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "id": 5,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"},
+        "xaxis": {"buckets": null, "mode": "time", "values": []},
+        "yaxes": [{"format": "short", "label": "Services"}]
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "slo:service:health_score",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Service Health Score (0-100)",
+      "type": "barchart"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [
+            {"options": {"0": {"color": "green", "index": 0, "text": "OK"}}, "type": "value"},
+            {"options": {"1": {"color": "red", "index": 1, "text": "BREACH"}}, "type": "value"}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justify": 0,
+        "orientation": "auto",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""},
+        "textMode": "value"
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "slo:service:compliance:all",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ],
+      "title": "SLO Compliance Status",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideValue": false, "lineWidth": 2, "maxValue": 100, "minValue": 0, "scaleDistribution": {"type": "linear"}, "showValue": "always"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+      "id": 7,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"}
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:service:total:burn_rate_1h",
+          "legendFormat": "{{service}} - 1h",
+          "refId": "A"
+        },
+        {
+          "expr": "error_budget:service:total:burn_rate_6h",
+          "legendFormat": "{{service}} - 6h",
+          "refId": "B"
+        },
+        {
+          "expr": "error_budget:service:total:burn_rate_1d",
+          "legendFormat": "{{service}} - 1d",
+          "refId": "C"
+        }
+      ],
+      "title": "Burn Rate Trends (Multi-Window)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 27,
+  "style": "dark",
+  "tags": ["slo", "sre", "error-budget", "overview"],
+  "templating": {
+    "list": []
+  },
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "",
+  "title": "SLO Overview",
+  "uid": "slo-overview",
+  "version": 1
+}

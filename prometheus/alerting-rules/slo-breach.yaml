@@ -1,0 +1,185 @@
+# SLO Breach & Compliance Alerting Rules
+# Alerts for SLO target breaches and compliance status changes
+
+groups:
+  - name: slo-breach-compliance
+    interval: 60s
+    rules:
+      # =========================================================================
+      # SLO Target Breach (Hard Breach - SLI below target for sustained period)
+      # =========================================================================
+      - alert: SLOTargetBreachLatency
+        expr: |
+          sli:service:latency:ratio_1h < slo:service:latency:target
+        for: 30m
+        labels:
+          severity: critical
+          team: platform
+          breach_type: latency_target
+        annotations:
+          summary: "🚨 BREACH: Latency SLO target missed for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Current Latency SLI (1h):** {{ $value | humanizePercentage }}
+            **Target:** {{ slo:service:latency:target | humanizePercentage }}
+            **Duration Below Target:** > 30 minutes
+
+            **This is a HARD BREACH - SLO target not met for sustained period**
+            1. Page on-call immediately
+            2. Begin incident response
+            3. Document in incident tracker
+            4. Post-incident: Root cause analysis required
+
+      - alert: SLOTargetBreachAvailability
+        expr: |
+          sli:service:availability:ratio_1h < slo:service:availability:target
+        for: 15m
+        labels:
+          severity: critical
+          team: platform
+          breach_type: availability_target
+        annotations:
+          summary: "🚨 BREACH: Availability SLO target missed for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Current Availability SLI (1h):** {{ $value | humanizePercentage }}
+            **Target:** {{ slo:service:availability:target | humanizePercentage }}
+            **Duration Below Target:** > 15 minutes
+
+            **This is a HARD BREACH - SLO target not met for sustained period**
+            1. Page on-call immediately
+            2. Begin incident response
+            3. Document in incident tracker
+            4. Post-incident: Root cause analysis required
+
+      # =========================================================================
+      # SLO Compliance Status Change (Flapping detection)
+      # =========================================================================
+      - alert: SLOComplianceFlapping
+        expr: |
+          changes(slo:service:compliance:all[1h]) > 4
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+          type: flapping
+        annotations:
+          summary: "⚠️ WARNING: SLO compliance flapping for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Compliance Changes (1h):** {{ $value | humanize }}
+            **Current Status:** {{ slo:service:compliance:all | humanize }}
+
+            **SLO compliance is flapping - investigate instability**
+            1. Check for intermittent issues
+            2. Review recent deployments
+            3. Check for resource contention
+            4. Consider adjusting SLO window or target
+
+      # =========================================================================
+      # Error Budget Reset Detection (Monthly/Quarterly)
+      # =========================================================================
+      - alert: SLOErrorBudgetReset
+        expr: |
+          changes(error_budget:service:total:remaining_ratio[1h]) > 0
+          and
+          error_budget:service:total:remaining_ratio > 0.9
+        for: 5m
+        labels:
+          severity: info
+          team: platform
+          type: budget_reset
+        annotations:
+          summary: "ℹ️ INFO: Error budget reset detected for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **New Error Budget:** {{ $value | humanizePercentage }}
+            **Previous Budget:** {{ error_budget:service:total:remaining_ratio offset 1h | humanizePercentage }}
+
+            **Error budget has been reset (new SLO window started)**
+            1. Verify reset is expected (monthly/quarterly boundary)
+            2. Update SLO review dashboard
+            3. Archive previous window metrics
+
+      # =========================================================================
+      # New Service Without SLOs
+      # =========================================================================
+      - alert: SLONewServiceWithoutSLOs
+        expr: |
+          count by (service) (sli:service:latency:ratio_5m) > 0
+          and
+          count by (service) (slo:service:latency:target) == 0
+        for: 1h
+        labels:
+          severity: warning
+          team: platform
+          type: missing_slo
+        annotations:
+          summary: "⚠️ WARNING: Service {{ $labels.service }} has metrics but no SLOs defined"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Has Latency Metrics:** Yes
+            **Has SLOs Defined:** No
+
+            **Action Required:**
+            1. Define SLOs for this service
+            2. Add to tools/slo-generator/config.yaml
+            3. Run make generate-slos
+            4. Deploy rules
+
+      # =========================================================================
+      # Stale SLI Data (No metrics for 10+ minutes)
+      # =========================================================================
+      - alert: SLIDataStale
+        expr: |
+          time() - sli:service:latency:ratio_5m > 600
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+          type: stale_data
+        annotations:
+          summary: "⚠️ WARNING: SLI data stale for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Last SLI Update:** {{ $value | humanizeTimestamp }}
+            **Stale Duration:** > 10 minutes
+
+            **Possible Causes:**
+            - Service down / no traffic
+            - Prometheus scrape failure
+            - ServiceMonitor misconfiguration
+            - Metrics endpoint broken
+
+            **Investigate:**
+            1. Check service health: `kubectl get pods -n production -l app={{ $labels.service }}`
+            2. Check Prometheus targets: /targets in Prometheus UI
+            3. Check ServiceMonitor: `kubectl get servicemonitor -n production`
+
+      # =========================================================================
+      # SLO Review Reminder (Quarterly)
+      # =========================================================================
+      - alert: SLOReminderQuarterlyReview
+        expr: |
+          (time() / 86400) % 90 == 0
+        for: 1h
+        labels:
+          severity: info
+          team: platform
+          type: review_reminder
+        annotations:
+          summary: "📅 REMINDER: Quarterly SLO review due"
+          description: |
+            **Quarterly SLO Review Due**
+
+            **Review Checklist:**
+            1. Review all SLO targets - are they still appropriate?
+            2. Analyze error budget consumption trends
+            3. Identify services with chronic burn rate issues
+            4. Review alert fatigue - adjust thresholds if needed
+            5. Update runbooks based on incidents
+            6. Plan reliability improvements for next quarter
+            7. Stakeholder sign-off on SLO changes
+
+            **Dashboard:** https://grafana.example.com/d/slo-overview
+            **Runbook:** https://runbooks.example.com/slo-review

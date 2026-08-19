@@ -1,0 +1,218 @@
+# Error Budget Aggregation Rules
+# These rules aggregate error budgets across services and SLOs
+
+groups:
+  - name: slo-error-budget-aggregation
+    interval: 60s
+    rules:
+      # =========================================================================
+      # Per-Service Error Budget Summary
+      # =========================================================================
+      - record: error_budget:service:total:remaining_ratio
+        expr: |
+          avg by (service) (
+            error_budget:*:latency:remaining_ratio
+            *
+            on (service) group_left()
+            (1)
+          )
+        labels:
+          aggregation: "service_total"
+        annotations:
+          description: "Average error budget remaining across all SLOs for a service"
+
+      - record: error_budget:service:total:consumed_ratio
+        expr: |
+          1 - error_budget:service:total:remaining_ratio
+        labels:
+          aggregation: "service_total"
+
+      - record: error_budget:service:total:burn_rate_1h
+        expr: |
+          avg by (service) (
+            error_budget:*:latency:burn_rate_1h
+          )
+        labels:
+          aggregation: "service_total"
+          window: "1h"
+
+      - record: error_budget:service:total:burn_rate_6h
+        expr: |
+          avg by (service) (
+            error_budget:*:latency:burn_rate_6h
+          )
+        labels:
+          aggregation: "service_total"
+          window: "6h"
+
+      - record: error_budget:service:total:burn_rate_1d
+        expr: |
+          avg by (service) (
+            error_budget:*:latency:burn_rate_1d
+          )
+        labels:
+          aggregation: "service_total"
+          window: "1d"
+
+      # =========================================================================
+      # Global Error Budget (All Services)
+      # =========================================================================
+      - record: error_budget:global:remaining_ratio
+        expr: |
+          avg(error_budget:service:total:remaining_ratio)
+        labels:
+          aggregation: "global"
+        annotations:
+          description: "Global error budget remaining across all services"
+
+      - record: error_budget:global:consumed_ratio
+        expr: |
+          1 - error_budget:global:remaining_ratio
+        labels:
+          aggregation: "global"
+
+      - record: error_budget:global:burn_rate_1h
+        expr: |
+          avg(error_budget:service:total:burn_rate_1h)
+        labels:
+          aggregation: "global"
+          window: "1h"
+
+      - record: error_budget:global:burn_rate_6h
+        expr: |
+          avg(error_budget:service:total:burn_rate_6h)
+        labels:
+          aggregation: "global"
+          window: "6h"
+
+      - record: error_budget:global:burn_rate_1d
+        expr: |
+          avg(error_budget:service:total:burn_rate_1d)
+        labels:
+          aggregation: "global"
+          window: "1d"
+
+      # =========================================================================
+      # Error Budget Exhaustion Time Prediction
+      # =========================================================================
+      - record: error_budget:service:exhaustion_time_hours
+        expr: |
+          (
+            error_budget:service:total:remaining_ratio
+            /
+            (error_budget:service:total:burn_rate_1h - 1)
+          )
+          * 1
+        labels:
+          prediction: "exhaustion_time"
+        annotations:
+          description: "Predicted hours until error budget exhaustion at current 1h burn rate (negative = not burning)"
+
+      - record: error_budget:service:exhaustion_time_days
+        expr: |
+          error_budget:service:exhaustion_time_hours / 24
+        labels:
+          prediction: "exhaustion_time"
+        annotations:
+          description: "Predicted days until error budget exhaustion"
+
+      # =========================================================================
+      # SLO Compliance Status
+      # =========================================================================
+      - record: slo:service:compliance:latency
+        expr: |
+          sli:*:latency:ratio_30d >= slo:*:latency:target
+        labels:
+          slo_type: "latency"
+        annotations:
+          description: "Whether latency SLO is currently met (30d window)"
+
+      - record: slo:service:compliance:availability
+        expr: |
+          sli:*:availability:ratio_30d >= slo:*:availability:target
+        labels:
+          slo_type: "availability"
+        annotations:
+          description: "Whether availability SLO is currently met (30d window)"
+
+      - record: slo:service:compliance:all
+        expr: |
+          slo:service:compliance:latency
+          and
+          slo:service:compliance:availability
+        labels:
+          slo_type: "all"
+        annotations:
+          description: "Whether all SLOs are currently met for a service"
+
+      # =========================================================================
+      # Error Budget Burn Rate Classification
+      # =========================================================================
+      - record: error_budget:service:burn_rate:classification
+        expr: |
+          case
+            when error_budget:service:total:burn_rate_1h > 14.4 then 3  # Critical
+            when error_budget:service:total:burn_rate_6h > 6 then 2    # High
+            when error_budget:service:total:burn_rate_1d > 3 then 1    # Warning
+            else 0                                                      # Normal
+        labels:
+          classification: "burn_rate"
+        annotations:
+          description: "Burn rate classification: 0=Normal, 1=Warning, 2=High, 3=Critical"
+
+      # =========================================================================
+      # Service Health Score (0-100)
+      # =========================================================================
+      - record: slo:service:health_score
+        expr: |
+          (
+            error_budget:service:total:remaining_ratio * 50
+            +
+            (1 - error_budget:service:total:burn_rate_1h / 14.4) * 25
+            +
+            (1 - error_budget:service:total:burn_rate_1d / 3) * 25
+          )
+          * 100
+        labels:
+          metric: "health_score"
+        annotations:
+          description: "Composite health score (0-100) based on error budget remaining and burn rates"
+
+      # =========================================================================
+      # Multi-Service SLO Summary for Dashboards
+      # =========================================================================
+      - record: slo:summary:services_total
+        expr: |
+          count by (service) (sli:*:latency:ratio_30d)
+        annotations:
+          description: "Total number of services with SLOs defined"
+
+      - record: slo:summary:services_healthy
+        expr: |
+          count by (service) (slo:service:compliance:all == 1)
+        annotations:
+          description: "Number of services meeting all SLOs"
+
+      - record: slo:summary:services_degraded
+        expr: |
+          count by (service) (slo:service:compliance:all == 0)
+        annotations:
+          description: "Number of services violating at least one SLO"
+
+      - record: slo:summary:services_critical_burn
+        expr: |
+          count by (service) (error_budget:service:burn_rate:classification == 3)
+        annotations:
+          description: "Number of services with critical burn rate (>14.4x)"
+
+      - record: slo:summary:services_high_burn
+        expr: |
+          count by (service) (error_budget:service:burn_rate:classification == 2)
+        annotations:
+          description: "Number of services with high burn rate (>6x)"
+
+      - record: slo:summary:services_warning_burn
+        expr: |
+          count by (service) (error_budget:service:burn_rate:classification == 1)
+        annotations:
+          description: "Number of services with warning burn rate (>3x)"

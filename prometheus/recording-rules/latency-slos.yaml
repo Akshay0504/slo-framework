@@ -1,0 +1,314 @@
+# Latency SLI Recording Rules
+# These rules compute latency SLIs for various services
+# Generated from tools/slo-generator/config.yaml
+
+groups:
+  - name: slo-latency-recording-rules
+    interval: 30s
+    rules:
+      # =========================================================================
+      # Frontend Latency SLI
+      # =========================================================================
+      - record: sli:frontend:latency:ratio_5m
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="frontend",le="0.2"}[5m]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="frontend"}[5m]))
+        labels:
+          service: frontend
+          slo: latency
+          window: "5m"
+        annotations:
+          description: "Proportion of frontend HTTP requests < 200ms (5m window)"
+
+      - record: sli:frontend:latency:ratio_1h
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="frontend",le="0.2"}[1h]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="frontend"}[1h]))
+        labels:
+          service: frontend
+          slo: latency
+          window: "1h"
+        annotations:
+          description: "Proportion of frontend HTTP requests < 200ms (1h window)"
+
+      - record: sli:frontend:latency:ratio_6h
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="frontend",le="0.2"}[6h]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="frontend"}[6h]))
+        labels:
+          service: frontend
+          slo: latency
+          window: "6h"
+        annotations:
+          description: "Proportion of frontend HTTP requests < 200ms (6h window)"
+
+      - record: sli:frontend:latency:ratio_1d
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="frontend",le="0.2"}[1d]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="frontend"}[1d]))
+        labels:
+          service: frontend
+          slo: latency
+          window: "1d"
+        annotations:
+          description: "Proportion of frontend HTTP requests < 200ms (1d window)"
+
+      - record: sli:frontend:latency:ratio_30d
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="frontend",le="0.2"}[30d]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="frontend"}[30d]))
+        labels:
+          service: frontend
+          slo: latency
+          window: "30d"
+        annotations:
+          description: "Proportion of frontend HTTP requests < 200ms (30d window)"
+
+      # SLO Target
+      - record: slo:frontend:latency:target
+        expr: 0.999
+        labels:
+          service: frontend
+          slo: latency
+        annotations:
+          description: "SLO target: 99.9% of requests < 200ms"
+
+      # Error Budget
+      - record: error_budget:frontend:latency:remaining_ratio
+        expr: |
+          (sli:frontend:latency:ratio_30d - slo:frontend:latency:target)
+          /
+          (1 - slo:frontend:latency:target)
+        labels:
+          service: frontend
+          slo: latency
+        annotations:
+          description: "Error budget remaining as ratio (0-1)"
+
+      - record: error_budget:frontend:latency:consumed_ratio
+        expr: |
+          1 - error_budget:frontend:latency:remaining_ratio
+        labels:
+          service: frontend
+          slo: latency
+        annotations:
+          description: "Error budget consumed as ratio (0-1)"
+
+      - record: error_budget:frontend:latency:burn_rate_1h
+        expr: |
+          (1 - sli:frontend:latency:ratio_1h) / (1 - slo:frontend:latency:target)
+        labels:
+          service: frontend
+          slo: latency
+          window: "1h"
+        annotations:
+          description: "Error budget burn rate over 1h window"
+
+      - record: error_budget:frontend:latency:burn_rate_6h
+        expr: |
+          (1 - sli:frontend:latency:ratio_6h) / (1 - slo:frontend:latency:target)
+        labels:
+          service: frontend
+          slo: latency
+          window: "6h"
+        annotations:
+          description: "Error budget burn rate over 6h window"
+
+      - record: error_budget:frontend:latency:burn_rate_1d
+        expr: |
+          (1 - sli:frontend:latency:ratio_1d) / (1 - slo:frontend:latency:target)
+        labels:
+          service: frontend
+          slo: latency
+          window: "1d"
+        annotations:
+          description: "Error budget burn rate over 1d window"
+
+      # =========================================================================
+      # Backend Latency SLI
+      # =========================================================================
+      - record: sli:backend:latency:ratio_5m
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="backend",le="0.5"}[5m]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="backend"}[5m]))
+        labels:
+          service: backend
+          slo: latency
+          window: "5m"
+
+      - record: sli:backend:latency:ratio_1h
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="backend",le="0.5"}[1h]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="backend"}[1h]))
+        labels:
+          service: backend
+          slo: latency
+          window: "1h"
+
+      - record: sli:backend:latency:ratio_6h
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="backend",le="0.5"}[6h]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="backend"}[6h]))
+        labels:
+          service: backend
+          slo: latency
+          window: "6h"
+
+      - record: sli:backend:latency:ratio_1d
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="backend",le="0.5"}[1d]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="backend"}[1d]))
+        labels:
+          service: backend
+          slo: latency
+          window: "1d"
+
+      - record: sli:backend:latency:ratio_30d
+        expr: |
+          sum(rate(http_request_duration_seconds_bucket{job="backend",le="0.5"}[30d]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="backend"}[30d]))
+        labels:
+          service: backend
+          slo: latency
+          window: "30d"
+
+      - record: slo:backend:latency:target
+        expr: 0.99
+        labels:
+          service: backend
+          slo: latency
+
+      - record: error_budget:backend:latency:remaining_ratio
+        expr: |
+          (sli:backend:latency:ratio_30d - slo:backend:latency:target)
+          /
+          (1 - slo:backend:latency:target)
+        labels:
+          service: backend
+          slo: latency
+
+      - record: error_budget:backend:latency:burn_rate_1h
+        expr: |
+          (1 - sli:backend:latency:ratio_1h) / (1 - slo:backend:latency:target)
+        labels:
+          service: backend
+          slo: latency
+          window: "1h"
+
+      - record: error_budget:backend:latency:burn_rate_6h
+        expr: |
+          (1 - sli:backend:latency:ratio_6h) / (1 - slo:backend:latency:target)
+        labels:
+          service: backend
+          slo: latency
+          window: "6h"
+
+      - record: error_budget:backend:latency:burn_rate_1d
+        expr: |
+          (1 - sli:backend:latency:ratio_1d) / (1 - slo:backend:latency:target)
+        labels:
+          service: backend
+          slo: latency
+          window: "1d"
+
+      # =========================================================================
+      # Database Latency SLI
+      # =========================================================================
+      - record: sli:database:latency:ratio_5m
+        expr: |
+          sum(rate(pg_query_duration_seconds_bucket{le="0.1"}[5m]))
+          /
+          sum(rate(pg_query_duration_seconds_count[5m]))
+        labels:
+          service: database
+          slo: latency
+          window: "5m"
+
+      - record: sli:database:latency:ratio_1h
+        expr: |
+          sum(rate(pg_query_duration_seconds_bucket{le="0.1"}[1h]))
+          /
+          sum(rate(pg_query_duration_seconds_count[1h]))
+        labels:
+          service: database
+          slo: latency
+          window: "1h"
+
+      - record: sli:database:latency:ratio_6h
+        expr: |
+          sum(rate(pg_query_duration_seconds_bucket{le="0.1"}[6h]))
+          /
+          sum(rate(pg_query_duration_seconds_count[6h]))
+        labels:
+          service: database
+          slo: latency
+          window: "6h"
+
+      - record: sli:database:latency:ratio_1d
+        expr: |
+          sum(rate(pg_query_duration_seconds_bucket{le="0.1"}[1d]))
+          /
+          sum(rate(pg_query_duration_seconds_count[1d]))
+        labels:
+          service: database
+          slo: latency
+          window: "1d"
+
+      - record: sli:database:latency:ratio_30d
+        expr: |
+          sum(rate(pg_query_duration_seconds_bucket{le="0.1"}[30d]))
+          /
+          sum(rate(pg_query_duration_seconds_count[30d]))
+        labels:
+          service: database
+          slo: latency
+          window: "30d"
+
+      - record: slo:database:latency:target
+        expr: 0.999
+        labels:
+          service: database
+          slo: latency
+
+      - record: error_budget:database:latency:remaining_ratio
+        expr: |
+          (sli:database:latency:ratio_30d - slo:database:latency:target)
+          /
+          (1 - slo:database:latency:target)
+        labels:
+          service: database
+          slo: latency
+
+      - record: error_budget:database:latency:burn_rate_1h
+        expr: |
+          (1 - sli:database:latency:ratio_1h) / (1 - slo:database:latency:target)
+        labels:
+          service: database
+          slo: latency
+          window: "1h"
+
+      - record: error_budget:database:latency:burn_rate_6h
+        expr: |
+          (1 - sli:database:latency:ratio_6h) / (1 - slo:database:latency:target)
+        labels:
+          service: database
+          slo: latency
+          window: "6h"
+
+      - record: error_budget:database:latency:burn_rate_1d
+        expr: |
+          (1 - sli:database:latency:ratio_1d) / (1 - slo:database:latency:target)
+        labels:
+          service: database
+          slo: latency
+          window: "1d"

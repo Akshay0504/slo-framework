@@ -1,0 +1,135 @@
+# SLO Generator Configuration
+# Define your services and SLOs here, then run: python generate.py --config config.yaml --output ../prometheus/recording-rules/generated-slos.yaml
+
+services:
+  frontend:
+    name: "Frontend Web Application"
+    namespace: "production"
+    slos:
+      - name: "latency"
+        type: "latency"
+        target: 0.999        # 99.9%
+        threshold: "0.2"     # 200ms
+        window: "30d"
+        sli_query: |
+          sum(rate(http_request_duration_seconds_bucket{job="frontend",le="0.2"}[5m]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="frontend"}[5m]))
+
+      - name: "availability"
+        type: "availability"
+        target: 0.9995       # 99.95%
+        window: "30d"
+        sli_query: |
+          sum(rate(http_requests_total{job="frontend",code!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="frontend"}[5m]))
+
+  backend:
+    name: "Backend API"
+    namespace: "production"
+    slos:
+      - name: "latency"
+        type: "latency"
+        target: 0.99
+        threshold: "0.5"     # 500ms
+        window: "30d"
+        sli_query: |
+          sum(rate(http_request_duration_seconds_bucket{job="backend",le="0.5"}[5m]))
+          /
+          sum(rate(http_request_duration_seconds_count{job="backend"}[5m]))
+
+      - name: "availability"
+        type: "availability"
+        target: 0.999
+        window: "30d"
+        sli_query: |
+          sum(rate(http_requests_total{job="backend",code!~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{job="backend"}[5m]))
+
+  database:
+    name: "PostgreSQL Database"
+    namespace: "production"
+    slos:
+      - name: "latency"
+        type: "latency"
+        target: 0.999
+        threshold: "0.1"     # 100ms
+        window: "30d"
+        sli_query: |
+          sum(rate(pg_query_duration_seconds_bucket{le="0.1"}[5m]))
+          /
+          sum(rate(pg_query_duration_seconds_count[5m]))
+
+      - name: "availability"
+        type: "availability"
+        target: 0.9999       # 99.99%
+        window: "30d"
+        sli_query: |
+          sum(rate(pg_up{job="postgres"}[5m]))
+          /
+          count(pg_up{job="postgres"})
+
+  # Add more services here following the same pattern
+  # Example:
+  #
+  # auth-service:
+  #   name: "Authentication Service"
+  #   namespace: "production"
+  #   slos:
+  #     - name: "latency"
+  #       type: "latency"
+  #       target: 0.999
+  #       threshold: "0.1"
+  #       window: "30d"
+  #       sli_query: |
+  #         sum(rate(http_request_duration_seconds_bucket{job="auth-service",le="0.1"}[5m]))
+  #         /
+  #         sum(rate(http_request_duration_seconds_count{job="auth-service"}[5m]))
+  #
+  #     - name: "availability"
+  #       type: "availability"
+  #       target: 0.9999
+  #       window: "30d"
+  #       sli_query: |
+  #         sum(rate(http_requests_total{job="auth-service",code!~"5.."}[5m]))
+  #         /
+  #         sum(rate(http_requests_total{job="auth-service"}[5m]))
+
+# Common SLI query templates (reference)
+sli_templates:
+  http_latency: |
+    sum(rate(http_request_duration_seconds_bucket{job="{{job}}",le="{{threshold}}"}[{{window}}]))
+    /
+    sum(rate(http_request_duration_seconds_count{job="{{job}}"}[{{window}}]))
+
+  http_availability: |
+    sum(rate(http_requests_total{job="{{job}}",code!~"5.."}[{{window}}]))
+    /
+    sum(rate(http_requests_total{job="{{job}}"}[{{window}}]))
+
+  grpc_latency: |
+    sum(rate(grpc_server_handled_total{grpc_code="OK",le="{{threshold}}"}[{{window}}]))
+    /
+    sum(rate(grpc_server_handled_total[{{window}}]))
+
+  grpc_availability: |
+    sum(rate(grpc_server_handled_total{grpc_code="OK"}[{{window}}]))
+    /
+    sum(rate(grpc_server_handled_total[{{window}}]))
+
+  kubernetes_pod_availability: |
+    sum(kube_pod_status_ready{condition="true",namespace=~"{{namespaces}}"})
+    /
+    sum(kube_pod_status_phase{phase="Running",namespace=~"{{namespaces}}"})
+
+  database_query_latency: |
+    sum(rate(pg_query_duration_seconds_bucket{le="{{threshold}}"}[{{window}}]))
+    /
+    sum(rate(pg_query_duration_seconds_count[{{window}}]))
+
+  database_availability: |
+    sum(rate(pg_up{job="{{job}}"}[{{window}}]))
+    /
+    count(pg_up{job="{{job}}"})

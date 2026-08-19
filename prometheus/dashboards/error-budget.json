@@ -1,0 +1,265 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "gnetId": null,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 30},
+              {"color": "orange", "value": 15},
+              {"color": "red", "value": 5}
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""},
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:service:total:remaining_ratio * 100",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Error Budget Remaining by Service (%)",
+      "type": "bargauge"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideValue": false, "lineWidth": 2, "maxValue": 100, "minValue": 0, "scaleDistribution": {"type": "linear"}, "showValue": "always"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8},
+      "id": 2,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"}
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:frontend:latency:remaining_ratio * 100",
+          "legendFormat": "Frontend Latency",
+          "refId": "A"
+        },
+        {
+          "expr": "error_budget:frontend:availability:remaining_ratio * 100",
+          "legendFormat": "Frontend Availability",
+          "refId": "B"
+        },
+        {
+          "expr": "error_budget:backend:latency:remaining_ratio * 100",
+          "legendFormat": "Backend Latency",
+          "refId": "C"
+        },
+        {
+          "expr": "error_budget:backend:availability:remaining_ratio * 100",
+          "legendFormat": "Backend Availability",
+          "refId": "D"
+        },
+        {
+          "expr": "error_budget:database:latency:remaining_ratio * 100",
+          "legendFormat": "Database Latency",
+          "refId": "E"
+        },
+        {
+          "expr": "error_budget:database:availability:remaining_ratio * 100",
+          "legendFormat": "Database Availability",
+          "refId": "F"
+        }
+      ],
+      "title": "Error Budget Remaining Trend (30d window)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 1},
+              {"color": "orange", "value": 3},
+              {"color": "red", "value": 6}
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "id": 3,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"}
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:service:total:burn_rate_1h",
+          "legendFormat": "{{service}} - 1h",
+          "refId": "A"
+        },
+        {
+          "expr": "error_budget:service:total:burn_rate_6h",
+          "legendFormat": "{{service}} - 6h",
+          "refId": "B"
+        },
+        {
+          "expr": "error_budget:service:total:burn_rate_1d",
+          "legendFormat": "{{service}} - 1d",
+          "refId": "C"
+        }
+      ],
+      "title": "Current Burn Rate by Window",
+      "type": "table"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 24},
+              {"color": "orange", "value": 12},
+              {"color": "red", "value": 6}
+            ]
+          },
+          "unit": "hours"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "id": 4,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""},
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:service:exhaustion_time_hours",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Projected Exhaustion Time (hours)",
+      "type": "bargauge"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 10, "gradientMode": "none", "hideValue": false, "lineWidth": 2, "maxValue": 100, "minValue": 0, "scaleDistribution": {"type": "linear"}, "showValue": "always"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+      "id": 5,
+      "options": {
+        "legend": {"calcs": ["mean"], "displayMode": "table", "placement": "bottom"},
+        "tooltip": {"mode": "single"}
+      },
+      "pluginVersion": "8.0.0",
+      "targets": [
+        {
+          "expr": "error_budget:frontend:latency:consumed_ratio * 100",
+          "legendFormat": "Frontend Latency",
+          "refId": "A"
+        },
+        {
+          "expr": "error_budget:backend:latency:consumed_ratio * 100",
+          "legendFormat": "Backend Latency",
+          "refId": "B"
+        },
+        {
+          "expr": "error_budget:database:latency:consumed_ratio * 100",
+          "legendFormat": "Database Latency",
+          "refId": "C"
+        }
+      ],
+      "title": "Error Budget Consumption Over Time (Cumulative)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 27,
+  "style": "dark",
+  "tags": ["slo", "sre", "error-budget", "burn-rate"],
+  "templating": {
+    "list": [
+      {
+        "current": {"selected": false, "text": "All", "value": "$__all"},
+        "datasource": "Prometheus",
+        "definition": "label_values(error_budget:service:total:remaining_ratio, service)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Service",
+        "multi": true,
+        "name": "service",
+        "options": [],
+        "query": {"queryType": "labelValues"},
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {"from": "now-7d", "to": "now"},
+  "timepicker": {},
+  "timezone": "",
+  "title": "Error Budget Dashboard",
+  "uid": "error-budget",
+  "version": 1
+}

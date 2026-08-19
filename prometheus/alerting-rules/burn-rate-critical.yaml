@@ -1,0 +1,133 @@
+# Critical Burn Rate Alerting Rules
+# Multi-window burn rate alerts that page immediately
+# Based on Google SRE Workbook Chapter 5: Alerting on SLOs
+
+groups:
+  - name: slo-burn-rate-critical
+    interval: 30s
+    rules:
+      # =========================================================================
+      # 1-Hour Window: 14.4x burn rate = 2% of error budget in 1 hour
+      # This is the FASTEST alert - pages for immediate attention
+      # =========================================================================
+      - alert: SLOBurnRateCritical1h
+        expr: |
+          error_budget:service:total:burn_rate_1h > 14.4
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+          slo_window: "1h"
+          burn_rate_threshold: "14.4"
+          runbook: "https://runbooks.example.com/slo-burn-rate-critical"
+        annotations:
+          summary: "🔥 CRITICAL: SLO burn rate > 14.4x (1h window) for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Burn Rate:** {{ $value | humanizePercentage }}x (threshold: 14.4x)
+            **Window:** 1 hour
+            **Error Budget Consumed:** {{ $value | humanizePercentage }}% of 30d budget in 1h
+            **Projected Exhaustion:** {{ (100 / $value) | humanize }} hours at current rate
+
+            **Immediate Actions:**
+            1. Check recent deployments: `argocd app history {{ $labels.service }}-prod`
+            2. Check pod logs: `kubectl logs -n production -l app={{ $labels.service }} --tail=100`
+            3. Check dependencies (DB, cache, external APIs)
+            4. Consider rollback if recent deployment caused regression
+            5. Scale up if resource exhaustion
+
+            **Runbook:** {{ $labels.runbook }}
+          dashboard: "https://grafana.example.com/d/slo-service-detail?var-service={{ $labels.service }}"
+
+      # =========================================================================
+      # 6-Hour Window: 6x burn rate = 5% of error budget in 6 hours
+      # Still critical but slightly longer window for confirmation
+      # =========================================================================
+      - alert: SLOBurnRateCritical6h
+        expr: |
+          error_budget:service:total:burn_rate_6h > 6
+        for: 15m
+        labels:
+          severity: critical
+          team: platform
+          slo_window: "6h"
+          burn_rate_threshold: "6"
+          runbook: "https://runbooks.example.com/slo-burn-rate-critical"
+        annotations:
+          summary: "🔥 CRITICAL: SLO burn rate > 6x (6h window) for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Burn Rate:** {{ $value | humanizePercentage }}x (threshold: 6x)
+            **Window:** 6 hours
+            **Error Budget Consumed:** {{ $value | humanizePercentage }}% of 30d budget in 6h
+            **Projected Exhaustion:** {{ (100 / $value) | humanize }} hours at current rate
+
+            **Actions:**
+            1. Check for sustained degradation (not just spike)
+            2. Review recent changes in last 6 hours
+            3. Check infrastructure health (nodes, network, DNS)
+            4. Engage service owner for investigation
+            5. Prepare for potential rollback
+
+            **Runbook:** {{ $labels.runbook }}
+          dashboard: "https://grafana.example.com/d/slo-service-detail?var-service={{ $labels.service }}"
+
+      # =========================================================================
+      # SLO Breach Imminent: Error budget < 10% remaining with high burn rate
+      # =========================================================================
+      - alert: SLOErrorBudgetExhaustionImminent
+        expr: |
+          error_budget:service:total:remaining_ratio < 0.1
+          and
+          error_budget:service:total:burn_rate_1h > 3
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+          runbook: "https://runbooks.example.com/error-budget-exhausted"
+        annotations:
+          summary: "⚠️ CRITICAL: Error budget < 10% remaining with active burn for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Error Budget Remaining:** {{ $value | humanizePercentage }}
+            **Current 1h Burn Rate:** {{ error_budget:service:total:burn_rate_1h | humanizePercentage }}x
+            **Projected Exhaustion:** {{ error_budget:service:exhaustion_time_hours | humanize }} hours
+
+            **URGENT:** Error budget will be exhausted soon. Immediate action required.
+            1. Freeze non-critical deployments for this service
+            2. Engage on-call + service owner + platform lead
+            3. Implement mitigations (circuit breakers, rate limiting, fallback)
+            4. Consider architectural changes if recurring
+
+            **Runbook:** {{ $labels.runbook }}
+          dashboard: "https://grafana.example.com/d/error-budget?var-service={{ $labels.service }}"
+
+      # =========================================================================
+      # Platform-Level: Global error budget critical
+      # =========================================================================
+      - alert: SLOGlobalErrorBudgetCritical
+        expr: |
+          error_budget:global:remaining_ratio < 0.2
+          and
+          error_budget:global:burn_rate_1h > 3
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+          scope: global
+          runbook: "https://runbooks.example.com/global-error-budget-critical"
+        annotations:
+          summary: "🌍 CRITICAL: Global error budget < 20% with high burn rate"
+          description: |
+            **Global Error Budget Remaining:** {{ $value | humanizePercentage }}
+            **Global 1h Burn Rate:** {{ error_budget:global:burn_rate_1h | humanizePercentage }}x
+            **Services Affected:** {{ slo:summary:services_critical_burn }} critical, {{ slo:summary:services_high_burn }} high
+
+            **Actions:**
+            1. Check platform-wide issues (K8s, networking, DNS, cloud provider)
+            2. Identify top burning services: `error_budget:service:burn_rate:classification == 3`
+            3. Coordinate multi-team response
+            4. Consider platform-wide mitigations
+
+            **Runbook:** {{ $labels.runbook }}
+          dashboard: "https://grafana.example.com/d/slo-overview"

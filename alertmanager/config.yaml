@@ -1,0 +1,234 @@
+# Alertmanager Configuration for SLO Framework
+# Routes alerts based on severity, team, and SLO context
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.example.com:587'
+  smtp_from: 'alertmanager@example.com'
+  smtp_auth_username: 'alertmanager'
+  smtp_auth_password: '${SMTP_PASSWORD}'
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Root receiver - all alerts pass through here first
+route:
+  group_by: ['alertname', 'service', 'slo', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'default'
+  routes:
+    # Critical alerts - page immediately
+    - match:
+        severity: critical
+      receiver: 'critical-pager'
+      continue: true
+      group_wait: 0s
+      group_interval: 5m
+      repeat_interval: 1h
+
+    # Critical SLO burn rate - special handling
+    - match:
+        severity: critical
+        slo_window: "1h"
+      receiver: 'critical-pager-slo'
+      continue: true
+      group_wait: 0s
+      group_interval: 2m
+      repeat_interval: 30m
+
+    # Warning alerts - ticket only
+    - match:
+        severity: warning
+      receiver: 'warning-ticket'
+      group_wait: 5m
+      group_interval: 30m
+      repeat_interval: 6h
+
+    # Info alerts - log only
+    - match:
+        severity: info
+      receiver: 'info-log'
+      group_wait: 10m
+      group_interval: 1h
+      repeat_interval: 24h
+
+    # Platform-wide alerts - notify platform lead
+    - match:
+        scope: global
+      receiver: 'platform-lead'
+      continue: true
+
+    # SLO breach alerts - highest priority
+    - match_re:
+        breach_type: ".*"
+      receiver: 'critical-pager-slo'
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 15m
+
+    # Flapping alerts - suppress
+    - match:
+        type: flapping
+      receiver: 'suppress'
+      group_wait: 10m
+      group_interval: 1h
+      repeat_interval: 24h
+
+# Inhibition rules - suppress redundant alerts
+inhibit_rules:
+  # If critical burn rate firing, suppress warning burn rate for same service
+  - source_match:
+      severity: critical
+      alertname: SLOBurnRateCritical1h
+    target_match:
+      severity: warning
+      alertname: SLOBurnRateWarning1d
+    equal: ['service']
+
+  # If SLO target breach firing, suppress burn rate alerts
+  - source_match_re:
+      breach_type: ".*"
+    target_match:
+      severity: critical
+      alertname: SLOBurnRateCritical1h
+    equal: ['service']
+
+  # If platform pod availability critical, suppress individual service alerts
+  - source_match:
+      scope: platform
+      alertname: SLOPlatformPodAvailabilityCritical
+    target_match:
+      severity: warning
+    equal: ['service']
+
+# Receivers
+receivers:
+  # Default receiver - logs everything
+  - name: 'default'
+    email_configs:
+      - to: 'platform-alerts@example.com'
+        send_resolved: true
+        headers:
+          Subject: '[{{ .Status }}] {{ .GroupLabels.alertname }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#platform-alerts'
+        send_resolved: true
+        title: '{{ .Status | toUpper }}: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+
+  # Critical - PagerDuty + Slack + Phone
+  - name: 'critical-pager'
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_CRITICAL_KEY}'
+        severity: critical
+        details:
+          alertname: '{{ .GroupLabels.alertname }}'
+          service: '{{ .GroupLabels.service }}'
+          slo: '{{ .GroupLabels.slo }}'
+        client: 'Alertmanager'
+        client_url: 'https://grafana.example.com'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#platform-critical'
+        send_resolved: true
+        title: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+        actions:
+          - type: button
+            text: 'View in Grafana'
+            url: 'https://grafana.example.com/d/slo-overview'
+          - type: button
+            text: 'View in ArgoCD'
+            url: 'https://argocd.example.com'
+
+  # Critical SLO - Enhanced notification
+  - name: 'critical-pager-slo'
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_SLO_KEY}'
+        severity: critical
+        details:
+          alertname: '{{ .GroupLabels.alertname }}'
+          service: '{{ .GroupLabels.service }}'
+          slo: '{{ .GroupLabels.slo }}'
+          slo_window: '{{ .GroupLabels.slo_window }}'
+          burn_rate_threshold: '{{ .GroupLabels.burn_rate_threshold }}'
+        client: 'Alertmanager'
+        client_url: 'https://grafana.example.com/d/slo-service-detail?var-service={{ .GroupLabels.service }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#platform-slo-critical'
+        send_resolved: true
+        title: '🔥 SLO BREACH: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'danger'
+        fields:
+          - title: Service
+            value: '{{ .GroupLabels.service }}'
+            short: true
+          - title: SLO
+            value: '{{ .GroupLabels.slo }}'
+            short: true
+          - title: Window
+            value: '{{ .GroupLabels.slo_window }}'
+            short: true
+          - title: Severity
+            value: '{{ .GroupLabels.severity }}'
+            short: true
+        actions:
+          - type: button
+            text: '📊 SLO Dashboard'
+            url: 'https://grafana.example.com/d/slo-service-detail?var-service={{ .GroupLabels.service }}'
+          - type: button
+            text: '📈 Error Budget'
+            url: 'https://grafana.example.com/d/error-budget?var-service={{ .GroupLabels.service }}'
+          - type: button
+            text: '🚀 ArgoCD'
+            url: 'https://argocd.example.com/applications/{{ .GroupLabels.service }}-prod'
+          - type: button
+            text: '📋 Runbook'
+            url: '{{ .CommonAnnotations.runbook }}'
+
+  # Warning - Jira ticket + Slack
+  - name: 'warning-ticket'
+    webhook_configs:
+      - url: 'https://jira.example.com/rest/api/2/issue/'
+        http_config:
+          basic_auth:
+            username: 'alertmanager'
+            password: '${JIRA_API_TOKEN}'
+        send_resolved: true
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#platform-warnings'
+        send_resolved: true
+        title: '⚠️ WARNING: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'warning'
+
+  # Platform Lead - Direct notification
+  - name: 'platform-lead'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '@platform-lead'
+        send_resolved: true
+        title: '👑 PLATFORM LEAD: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+    email_configs:
+      - to: 'platform-lead@example.com'
+        send_resolved: true
+
+  # Info - Log only (Loki/Elasticsearch)
+  - name: 'info-log'
+    webhook_configs:
+      - url: 'http://loki.monitoring:3100/loki/api/v1/push'
+        send_resolved: true
+
+  # Suppress - Drop alert
+  - name: 'suppress'
+    webhook_configs:
+      - url: 'http://localhost:9093/api/v1/silences'
+        send_resolved: false

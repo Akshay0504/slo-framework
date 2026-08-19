@@ -1,0 +1,176 @@
+# Warning Burn Rate Alerting Rules
+# These create tickets for investigation (not pages)
+
+groups:
+  - name: slo-burn-rate-warning
+    interval: 60s
+    rules:
+      # =========================================================================
+      # 1-Day Window: 3x burn rate = 10% of error budget in 1 day
+      # Warning - creates ticket for investigation within business hours
+      # =========================================================================
+      - alert: SLOBurnRateWarning1d
+        expr: |
+          error_budget:service:total:burn_rate_1d > 3
+        for: 1h
+        labels:
+          severity: warning
+          team: platform
+          slo_window: "1d"
+          burn_rate_threshold: "3"
+          runbook: "https://runbooks.example.com/slo-burn-rate-warning"
+        annotations:
+          summary: "⚠️ WARNING: SLO burn rate > 3x (1d window) for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Burn Rate:** {{ $value | humanizePercentage }}x (threshold: 3x)
+            **Window:** 1 day
+            **Error Budget Consumed:** {{ $value | humanizePercentage }}% of 30d budget in 1d
+            **Projected Exhaustion:** {{ (100 / $value) | humanize }} days at current rate
+
+            **Actions (within 4 business hours):**
+            1. Review error budget trend in Grafana
+            2. Check for recent deployments or config changes
+            3. Analyze error patterns (latency spikes, error rate increase)
+            4. Check dependency health
+            5. Create investigation ticket if not already exists
+            6. Consider proactive scaling or optimization
+
+            **Runbook:** {{ $labels.runbook }}
+          dashboard: "https://grafana.example.com/d/slo-service-detail?var-service={{ $labels.service }}"
+
+      # =========================================================================
+      # 3-Day Window: 1x burn rate = 100% of error budget in 3 days
+      # Info - logs for trend analysis, no immediate action
+      # =========================================================================
+      - alert: SLOBurnRateInfo3d
+        expr: |
+          error_budget:service:total:burn_rate_3d > 1
+        for: 6h
+        labels:
+          severity: info
+          team: platform
+          slo_window: "3d"
+          burn_rate_threshold: "1"
+        annotations:
+          summary: "ℹ️ INFO: SLO burn rate > 1x (3d window) for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Burn Rate:** {{ $value | humanizePercentage }}x (threshold: 1x)
+            **Window:** 3 days
+            **Trend:** Error budget on track to exhaust before reset
+
+            **Actions (next SLO review):**
+            1. Add to SLO review agenda
+            2. Analyze root cause of sustained burn
+            3. Consider SLO target adjustment if appropriate
+            4. Plan capacity or reliability improvements
+
+            **Dashboard:** https://grafana.example.com/d/slo-service-detail?var-service={{ $labels.service }}
+
+      # =========================================================================
+      # SLO Non-Compliance (not burning fast, but missing target)
+      # =========================================================================
+      - alert: SLONonCompliant
+        expr: |
+          slo:service:compliance:all == 0
+          and
+          error_budget:service:total:burn_rate_1d < 3
+        for: 6h
+        labels:
+          severity: warning
+          team: platform
+          type: non_compliance
+        annotations:
+          summary: "⚠️ WARNING: Service {{ $labels.service }} not meeting SLO targets"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Latency SLO Met:** {{ slo:service:compliance:latency | humanize }}
+            **Availability SLO Met:** {{ slo:service:compliance:availability | humanize }}
+            **Error Budget Remaining:** {{ error_budget:service:total:remaining_ratio | humanizePercentage }}
+            **1d Burn Rate:** {{ error_budget:service:total:burn_rate_1d | humanizePercentage }}x
+
+            **Actions:**
+            1. Service is not meeting SLO but not burning budget rapidly
+            2. Review SLO targets - are they realistic?
+            3. Analyze long-term trends
+            4. Plan reliability improvements for next quarter
+
+            **Dashboard:** https://grafana.example.com/d/slo-service-detail?var-service={{ $labels.service }}
+
+      # =========================================================================
+      # Specific SLO Type Violations
+      # =========================================================================
+      - alert: SLOLatencyNonCompliant
+        expr: |
+          slo:service:compliance:latency == 0
+          and
+          error_budget:service:latency:burn_rate_1d < 3
+        for: 6h
+        labels:
+          severity: warning
+          team: platform
+          slo_type: latency
+        annotations:
+          summary: "⚠️ WARNING: Latency SLO not met for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Current Latency SLI (30d):** {{ sli:service:latency:ratio_30d | humanizePercentage }}
+            **Target:** {{ slo:service:latency:target | humanizePercentage }}
+            **Gap:** {{ (slo:service:latency:target - sli:service:latency:ratio_30d) | humanizePercentage }}
+
+            **Investigate:**
+            - P99 latency trend
+            - Database query performance
+            - External API latency
+            - Resource saturation (CPU, memory, network)
+
+      - alert: SLOAvailabilityNonCompliant
+        expr: |
+          slo:service:compliance:availability == 0
+          and
+          error_budget:service:availability:burn_rate_1d < 3
+        for: 6h
+        labels:
+          severity: warning
+          team: platform
+          slo_type: availability
+        annotations:
+          summary: "⚠️ WARNING: Availability SLO not met for {{ $labels.service }}"
+          description: |
+            **Service:** {{ $labels.service }}
+            **Current Availability SLI (30d):** {{ sli:service:availability:ratio_30d | humanizePercentage }}
+            **Target:** {{ slo:service:availability:target | humanizePercentage }}
+            **Gap:** {{ (slo:service:availability:target - sli:service:availability:ratio_30d) | humanizePercentage }}
+
+            **Investigate:**
+            - Error rate by type (5xx, 4xx, timeouts)
+            - Dependency availability
+            - Deployment failure rate
+            - Infrastructure stability
+
+      # =========================================================================
+      # Platform Pod Availability Warning
+      # =========================================================================
+      - alert: SLOPlatformPodAvailabilityWarning
+        expr: |
+          error_budget:platform:pod_availability:burn_rate_1d > 3
+        for: 1h
+        labels:
+          severity: warning
+          team: platform
+          scope: platform
+        annotations:
+          summary: "⚠️ WARNING: Platform pod availability burn rate high"
+          description: |
+            **Platform Pod Availability SLI (1d):** {{ sli:platform:pod_availability:ratio_1d | humanizePercentage }}
+            **Target:** {{ slo:platform:pod_availability:target | humanizePercentage }}
+            **Burn Rate:** {{ $value | humanizePercentage }}x
+
+            **Investigate:**
+            - Node health (NotReady, pressure conditions)
+            - Pod evictions (OOM, disk pressure)
+            - Deployment failures
+            - Cluster autoscaler issues
+
+            **Dashboard:** https://grafana.example.com/d/cluster-overview
